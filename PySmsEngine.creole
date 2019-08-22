@@ -1,0 +1,125 @@
+= PySmsEngine =
+
+pySmsEngine is an open-source library for sending and receiving SMS via a GSM device.
+
+It is a pure Python translation of an early version of the
+Java library jSMSEngine (now [[http://smslib.org/|SMSLib]]).
+
+jSMSEngine  Copyright (C) 2002-2005, Thanasis Delenikas, Athens/GREECE
+
+pySmsEngine Copyright (C) 2005-2007, Franco Bugnano
+
+pySmsEngine is distributed under the [[http://www.opensource.org/licenses/lgpl-2.1.php|LGPL]] license.
+
+== Requirements ==
+
+pySmsEngine requires the following:
+
+* Python (at least version 2.4)
+* The [[http://pyserial.sourceforge.net/|pySerial]] package
+* A GSM modem or GSM phone connected to the PC via Serial port, USB or Bluetooth.
+
+It is tested only with Motorola phones connected via USB to PCs running Windows XP or Fedora Core 6.
+
+== API Usage ==
+
+=== Initialization ===
+
+{{{
+#!python
+
+import pySmsEngine
+}}}
+
+First of all create a CService instance.
+
+{{{
+#!python
+
+serial_port = r'\\.\COM3'	# or '/dev/ttyUSB0'
+baud_rate = 115200
+
+srv = pySmsEngine.CService(serial_port, baud_rate)
+}}}
+
+Then connect to the GSM device using the SIM PIN number
+
+{{{
+#!python
+
+sim_pin = '1234'
+
+err_code = srv.connect(sim_pin)
+
+if err_code != pySmsEngine.ERR_OK:
+	print 'Error: %s' % err_code
+}}}
+
+After initialization you are ready to send and receive SMS messages
+
+=== Sending SMS Messages ===
+
+In order to send a SMS message use the COutgoingMessage class to compose the message you want
+to send, and send it with the sendMessage method of the CService class
+
+{{{
+#!python
+
+phone_number = '+391234567890'
+message = 'Hello, World!'
+
+num_retry = 0
+while num_retry < 10:
+	msg = pySmsEngine.COutgoingMessage(phone_number, message)
+
+	err_code = srv.sendMessage(msg)
+
+	if err_code == pySmsEngine.ERR_OK:
+		break
+
+	num_retry += 1
+
+if err_code != pySmsEngine.ERR_OK:
+	print 'Error: %s' % err_code
+}}}
+
+**NOTE**: There is a known problem in the sendMessage function not returning ERR_OK immediatley, but succeding after a few retries
+
+=== Receiving SMS Messages ===
+
+It is possible to read all unread messages in ASCII form or in PDU form. Which one works best depends
+on the GSM device. For Motorola phones I use the ASCII form.
+
+In order to read the messages in PDU form the method is readMessages;
+in order to read the messages in ASCII form the method is readMessagesAscii.
+
+{{{
+#!python
+
+message_list = []
+
+err_code = srv.readMessagesAscii(message_list)
+
+if err_code != pySmsEngine.ERR_OK:
+	print 'Error: %s' % err_code
+
+for msg in message_list:
+	print 'From: %s' % msg.originator
+	print 'Message: %s' % msg.text
+}}}
+
+In order to delete a message from the GSM device memory, use the deleteMessage method
+
+{{{
+#!python
+
+for msg in message_list:
+	srv.deleteMessage(msg.memIndex)
+}}}
+
+== Development Status ==
+
+I stopped developing pySmsEngine in 2007.
+
+Feel free to fork the project and improve it as you like.
+
